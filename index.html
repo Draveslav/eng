@@ -2,160 +2,136 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Трекер английского</title>
-<meta name="claude:search" content="Трекер привычки для изучения английского: ежедневная отметка пройденного урока, серия дней подряд, таймер до сброса серии через 24 часа и шкала прогресса из 120 уроков по уровням от A0 до C1. Похоже на Duolingo-серию.">
+<title>Мои курсы</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--accent:#e8590c;--ok:#2f9e44;--track:#e6e4dc;--bad:#c92a2a;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222226;--text:#f1f0ec;--muted:#a09f98;--accent:#ff8a3d;--ok:#51cf66;--track:#34343a;--bad:#ff6b6b}}
-:root[data-theme="dark"]{--bg:#17171a;--card:#222226;--text:#f1f0ec;--muted:#a09f98;--accent:#ff8a3d;--ok:#51cf66;--track:#34343a;--bad:#ff6b6b}
+@media (prefers-color-scheme:dark){:root{--bg:#17171a;--card:#222226;--text:#f1f0ec;--muted:#a09f98;--accent:#ff8a3d;--ok:#51cf66;--track:#34343a;--bad:#ff6b6b}}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
-main{max-width:460px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:22px;margin:4px 0 16px}
-.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px}
-.streak{text-align:center}
-.num{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
-.lbl{color:var(--muted);font-size:14px;margin-top:4px}
-.timer{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
-.timer.low{color:var(--bad)}
-.msg{text-align:center;color:var(--muted);font-size:14px}
+main{max-width:480px;margin:0 auto;padding:18px 16px 50px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:16px;margin:18px 0 8px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+.clk{cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:var(--muted);font-size:13px}
+.bar{height:12px;background:var(--track);border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.fill{height:100%;background:var(--ok);transition:width .3s}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid .card{margin:0;text-align:center;padding:12px}
+.grid b{font-size:24px;display:block}
+.num{font-size:60px;font-weight:800;color:var(--accent);line-height:1;text-align:center}
+.timer{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.low{color:var(--bad)}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px}
-#go{width:100%;padding:16px;font-size:18px;font-weight:700;background:var(--accent);color:#fff;margin-top:12px}
-#go:disabled{background:var(--track);color:var(--muted);cursor:default}
-#undo{background:none;color:var(--muted);font-size:13px;text-decoration:underline;display:block;margin:10px auto 0}
-.bar{height:16px;background:var(--track);border-radius:8px;overflow:hidden}
-.fill{height:100%;background:var(--ok);width:0;transition:width .4s}
-.row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}
-.lv{display:flex;gap:6px;margin-top:12px}
-.lv div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:8px;background:var(--track);color:var(--muted)}
-.lv .done{background:var(--ok);color:#fff}
-.lv .cur{outline:2px solid var(--accent);color:var(--text)}
-.stats{display:flex;gap:10px}.stats .card{flex:1;text-align:center;margin:0}
-.stats b{font-size:24px;display:block}
+.big{width:100%;padding:15px;font-size:17px;font-weight:700;background:var(--accent);color:#fff;margin-top:10px}
+.big:disabled{background:var(--track);color:var(--muted);cursor:default}
+.sm{padding:9px 12px;background:var(--track);color:var(--text);font-size:14px}
+.link{background:none;color:var(--muted);text-decoration:underline;font-size:13px;padding:6px}
+input,textarea{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--track);background:var(--bg);color:var(--text);margin-top:6px}
+.dots{display:flex;gap:4px;margin-top:8px}
+.dots i{flex:1;height:14px;border-radius:4px;background:var(--track)}
+.dots i.on{background:var(--ok)}
+.c{text-align:center}
 </style>
 </head>
 <body>
-<main>
-<h1>Английский: 1 урок в день</h1>
-
-<div class="card streak">
-  <div class="num" id="streak">0</div>
-  <div class="lbl" id="streakLbl">дней подряд</div>
-  <div class="timer" id="timer">—</div>
-  <div class="msg" id="msg"></div>
-  <button id="go">Урок пройден ✓</button>
-  <button id="undo" hidden>Отменить последнюю отметку</button>
-  <div class="msg" id="sync" style="margin-top:12px;font-size:12px">Перенос прогресса между устройствами</div>
-  <textarea id="code" rows="3" placeholder="Здесь появится или сюда вставьте код прогресса" style="width:100%;margin-top:6px;border-radius:10px;border:1px solid var(--track);background:var(--bg);color:var(--text);padding:8px;font-size:12px"></textarea>
-  <div style="display:flex;gap:8px;margin-top:6px"><button id="exp" style="flex:1;padding:10px;background:var(--track);color:var(--text)">Получить код</button><button id="imp" style="flex:1;padding:10px;background:var(--track);color:var(--text)">Загрузить код</button></div>
-</div>
-
-<div class="card">
-  <div class="row"><span>Прогресс курса</span><b id="cnt">0 / 120</b></div>
-  <div class="bar"><div class="fill" id="fill"></div></div>
-  <div class="lv" id="lv"></div>
-  <div class="msg" id="lvMsg" style="margin-top:10px"></div>
-</div>
-
-<div class="stats">
-  <div class="card"><b id="best">0</b><span class="lbl">лучшая серия</span></div>
-  <div class="card"><b id="left">120</b><span class="lbl">уроков осталось</span></div>
-</div>
-</main>
-
+<main id="app"></main>
 <script>
-const TOTAL=120, PER=20, DAY=86400000, LEVELS=["A0","A1","A2","B1","B2","C1"], KEY="englishTracker";
-const EMPTY={done:0,streak:0,best:0,last:0,prev:null,u:0};
-let s=Object.assign({},EMPTY);
-try{const r=localStorage.getItem(KEY);if(r)s=Object.assign(s,JSON.parse(r));}catch(e){}
-if(!s.u)s.u=s.last||0;
+const K="courseTracker",DAY=86400000;
 const $=id=>document.getElementById(id);
-let ref=null,synced=false,tm=null;
-function setSync(t){$("sync").textContent=t;}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
-function push(){
-  if(!ref||!synced)return;
-  ref.set(JSON.parse(JSON.stringify(s))).then(()=>setSync("☁ Синхронизировано с аккаунтом")).catch(()=>setSync("Не удалось сохранить в аккаунт, данные только на этом устройстве"));
-}
-function save(touch){if(touch!==false)s.u=Date.now();saveLocal();if(touch!==false)push();}
-function onRemote(snap){
-  if(snap.metadata&&snap.metadata.fromCache)return;
-  clearTimeout(tm);
-  const d=snap.exists?snap.data():null;
-  if(d&&(d.u||0)>s.u){s=Object.assign({},EMPTY,d);saveLocal();}
-  synced=true;
-  if(s.u>0&&(!d||s.u>(d.u||0)))push();
-  else setSync("☁ Синхронизировано с аккаунтом");
-  render();
-}
-function sameDay(a,b){return new Date(a).toDateString()===new Date(b).toDateString();}
-function pad(n){return String(n).padStart(2,"0");}
+const pad=n=>String(n).padStart(2,"0");
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const pl=(n,a)=>{const m=n%100,k=n%10;return a[(m>10&&m<15)?2:k===1?0:(k>=2&&k<=4)?1:2];};
+let db={courses:[]},view=null,confirmDel=false,msg="";
+try{const r=localStorage.getItem(K);if(r)db=Object.assign(db,JSON.parse(r));}catch(e){}
+if(!db.courses.length){try{ // перенос из старого трекера
+  const o=JSON.parse(localStorage.getItem("englishTracker")||"null");
+  if(o&&o.done>=0&&!localStorage.getItem(K)){db.courses.push({id:"eng",name:"Английский",total:120,done:o.done,streak:o.streak||0,best:o.best||0,last:o.last||0,days:o.last?[dk(o.last)]:[],prev:null});}
+}catch(e){}}
+function save(){try{localStorage.setItem(K,JSON.stringify(db));}catch(e){}}
+function expire(c){if(c.last&&c.streak>0&&Date.now()-c.last>DAY){c.streak=0;save();}}
+function find(id){return db.courses.find(c=>c.id===id);}
+function dots(set){let h='<div class="dots">';for(let i=13;i>=0;i--)h+='<i class="'+(set.has(dk(Date.now()-i*DAY))?"on":"")+'"></i>';return h+"</div>";}
 
-function expire(){
-  if(s.last && s.streak>0 && Date.now()-s.last>DAY){s.streak=0;save(false);}
-}
-
-function render(){
-  expire();
-  const now=Date.now(), left=s.last?s.last+DAY-now:0;
-  const doneToday=s.last&&sameDay(s.last,now);
-  $("streak").textContent=s.streak;
-  $("streakLbl").textContent=(s.streak%10===1&&s.streak%100!==11)?"день подряд":(s.streak%10>=2&&s.streak%10<=4&&(s.streak%100<12||s.streak%100>14))?"дня подряд":"дней подряд";
-  const t=$("timer");
-  if(s.streak>0&&left>0){
-    const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000),sec=Math.floor(left%60000/1000);
-    t.textContent=pad(h)+":"+pad(m)+":"+pad(sec);
-    t.classList.toggle("low",left<3*3600000);
-    $("msg").textContent="До сброса серии. Отметьте урок до конца таймера.";
-  }else{
-    t.textContent="—";t.classList.remove("low");
-    $("msg").textContent=s.done>=TOTAL?"Курс пройден! 🎉":(s.last?"Серия сброшена. Отметьте урок, чтобы начать заново.":"Пройдите первый урок и начните серию.");
-  }
-  const go=$("go");
-  if(s.done>=TOTAL){go.disabled=true;go.textContent="Все 120 уроков пройдены";}
-  else if(doneToday){go.disabled=true;go.textContent="На сегодня готово ✓";}
-  else{go.disabled=false;go.textContent="Урок пройден ✓";}
-  $("undo").hidden=!(doneToday&&s.prev);
-  $("cnt").textContent=s.done+" / "+TOTAL;
-  $("fill").style.width=(s.done/TOTAL*100)+"%";
-  $("best").textContent=s.best;
-  $("left").textContent=Math.max(0,TOTAL-s.done);
-  const cur=Math.min(Math.floor(s.done/PER),LEVELS.length-1);
-  $("lv").innerHTML=LEVELS.map((n,i)=>'<div class="'+(s.done>=(i+1)*PER?"done":i===cur?"cur":"")+'">'+n+"</div>").join("");
-  $("lvMsg").textContent=s.done>=TOTAL?"Все уровни пройдены":"Уровень "+LEVELS[cur]+": "+(s.done-cur*PER)+" / "+PER+" уроков";
+function home(){
+  db.courses.forEach(expire);
+  const cs=db.courses,all=cs.reduce((a,c)=>a+c.total,0),done=cs.reduce((a,c)=>a+c.done,0);
+  const days=new Set();cs.forEach(c=>c.days.forEach(d=>days.add(d)));
+  const best=cs.reduce((a,c)=>Math.max(a,c.best),0),cur=cs.reduce((a,c)=>Math.max(a,c.streak),0);
+  const fin=cs.filter(c=>c.total>0&&c.done>=c.total).length;
+  let h='<h1>Мои курсы</h1>';
+  h+='<div class="card"><div class="row"><b>Общий прогресс</b><span class="muted">'+done+' / '+all+'</span></div><div class="bar"><div class="fill" style="width:'+(all?done/all*100:0)+'%"></div></div>'
+   +'<div class="grid" style="margin-top:12px"><div class="card"><b>'+cs.length+'</b><span class="muted">'+pl(cs.length,["курс","курса","курсов"])+'</span></div>'
+   +'<div class="card"><b>'+fin+'</b><span class="muted">завершено</span></div>'
+   +'<div class="card"><b>'+days.size+'</b><span class="muted">дней занятий</span></div>'
+   +'<div class="card"><b>'+cur+'</b><span class="muted">лучшая текущая серия (рекорд '+best+')</span></div></div>'
+   +'<div class="muted" style="margin-top:10px">Последние 14 дней</div>'+dots(days)+'</div>';
+  h+='<h2>Курсы</h2>';
+  if(!cs.length)h+='<div class="card muted">Пока пусто. Добавьте первый курс ниже.</div>';
+  cs.forEach(c=>{
+    h+='<div class="card clk" onclick="openC(\''+c.id+'\')"><div class="row"><b>'+esc(c.name)+'</b><span>'+(c.streak?"🔥 "+c.streak:"")+'</span></div>'
+     +'<div class="bar"><div class="fill" style="width:'+(c.total?Math.min(100,c.done/c.total*100):0)+'%"></div></div>'
+     +'<div class="muted">'+c.done+' / '+c.total+' '+pl(c.total,["урок","урока","уроков"])+'</div></div>';
+  });
+  h+='<h2>Добавить курс</h2><div class="card"><input id="nm" placeholder="Название курса" maxlength="60"><input id="tt" type="number" min="1" placeholder="Сколько всего уроков" inputmode="numeric"><button class="big" onclick="addC()">Добавить</button><div class="muted c" style="margin-top:8px">'+esc(msg)+'</div></div>';
+  h+='<h2>Перенос данных</h2><div class="card"><div class="muted">Код нужен, чтобы перенести прогресс на другое устройство или сохранить копию.</div><textarea id="code" rows="3" placeholder="Здесь появится или сюда вставьте код"></textarea><div class="row" style="margin-top:8px"><button class="sm" style="flex:1" onclick="exp()">Получить код</button><button class="sm" style="flex:1" onclick="imp()">Загрузить код</button></div></div>';
+  $("app").innerHTML=h;
 }
 
-$("go").onclick=()=>{
-  expire();
-  const now=Date.now();
-  if(s.done>=TOTAL||(s.last&&sameDay(s.last,now)))return;
-  s.prev={done:s.done,streak:s.streak,best:s.best,last:s.last};
-  s.done++;s.streak++;s.best=Math.max(s.best,s.streak);s.last=now;
+function detail(c){
+  expire(c);
+  const today=dk(Date.now()),doneToday=c.last&&dk(c.last)===today,fin=c.done>=c.total;
+  const set=new Set(c.days),n=c.days.length;
+  let h='<button class="link" onclick="openC(null)">← Все курсы</button><h1>'+esc(c.name)+'</h1>';
+  h+='<div class="card"><div class="num">'+c.streak+'</div><div class="muted c">'+pl(c.streak,["день","дня","дней"])+' подряд</div><div class="timer" id="timer"></div>'
+   +'<button class="big" '+(fin?"disabled":"")+' onclick="mark(\''+c.id+'\')">'+(fin?"Курс пройден 🎉":doneToday?"Ещё один урок ✓":"Урок пройден ✓")+'</button>'
+   +(c.prev?'<div class="c"><button class="link" onclick="undo(\''+c.id+'\')">Отменить последнюю отметку</button></div>':"")+'</div>';
+  h+='<div class="card"><div class="row"><b>Прогресс</b><span class="muted">'+c.done+' / '+c.total+'</span></div><div class="bar"><div class="fill" style="width:'+(c.total?Math.min(100,c.done/c.total*100):0)+'%"></div></div></div>';
+  h+='<div class="grid"><div class="card"><b>'+Math.max(0,c.total-c.done)+'</b><span class="muted">осталось</span></div><div class="card"><b>'+c.best+'</b><span class="muted">лучшая серия</span></div>'
+   +'<div class="card"><b>'+n+'</b><span class="muted">дней занятий</span></div><div class="card"><b>'+(n?(c.done/n).toFixed(1):"0")+'</b><span class="muted">уроков в день занятий</span></div></div>';
+  h+='<div class="card"><div class="muted">Последние 14 дней</div>'+dots(set)+'</div>';
+  h+='<div class="card"><div class="muted">Всего уроков в курсе</div><div class="row" style="gap:8px"><input id="tot" type="number" min="1" value="'+c.total+'" inputmode="numeric"><button class="sm" style="margin-top:6px" onclick="setTotal(\''+c.id+'\')">Сохранить</button></div></div>';
+  h+='<div class="c" style="margin-top:14px"><button class="link" style="color:var(--bad)" onclick="del(\''+c.id+'\')">'+(confirmDel?"Нажмите ещё раз, чтобы удалить навсегда":"Удалить курс")+'</button></div>';
+  $("app").innerHTML=h;tick();
+}
+function tick(){
+  const c=find(view),t=$("timer");if(!c||!t)return;
+  expire(c);const left=c.last+DAY-Date.now();
+  if(c.streak>0&&left>0){const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000),s=Math.floor(left%60000/1000);
+    t.textContent=pad(h)+":"+pad(m)+":"+pad(s);t.className="timer"+(left<3*3600000?" low":"");}
+  else{t.textContent=c.last?"Серия сброшена":"Начните серию";t.className="timer muted";}
+}
+function render(){const c=view&&find(view);if(c)detail(c);else{view=null;home();}}
+function openC(id){view=id;confirmDel=false;msg="";render();window.scrollTo(0,0);}
+function addC(){
+  const name=$("nm").value.trim(),total=parseInt($("tt").value,10);
+  if(!name||!(total>0)){msg="Введите название и число уроков";home();return;}
+  db.courses.push({id:Date.now().toString(36),name,total,done:0,streak:0,best:0,last:0,days:[],prev:null});
+  msg="";save();render();
+}
+function mark(id){
+  const c=find(id);if(!c||c.done>=c.total)return;
+  expire(c);const now=Date.now(),today=dk(now);
+  c.prev={done:c.done,streak:c.streak,best:c.best,last:c.last,days:c.days.slice()};
+  if(!(c.last&&dk(c.last)===today)){c.streak++;c.best=Math.max(c.best,c.streak);}
+  c.done++;c.last=now;if(!c.days.includes(today))c.days.push(today);
   save();render();
-};
-$("undo").onclick=()=>{
-  if(!s.prev)return;
-  Object.assign(s,s.prev);s.prev=null;save();render();
-};
-
-$("exp").onclick=()=>{
-  const c=btoa(unescape(encodeURIComponent(JSON.stringify(s))));
-  $("code").value=c;$("code").select();
-  try{navigator.clipboard.writeText(c);}catch(e){}
-};
-$("imp").onclick=()=>{
-  try{
-    const d=JSON.parse(decodeURIComponent(escape(atob($("code").value.trim()))));
-    if(typeof d.done!=="number"||typeof d.streak!=="number")throw 0;
-    s=Object.assign({},EMPTY,d);s.u=Date.now();saveLocal();render();
-    $("code").value="";$("sync").textContent="Прогресс загружен ✓";
-  }catch(e){$("sync").textContent="Код не подошёл, проверьте, что скопировали его целиком";}
-};
-render();setInterval(render,1000);
-
+}
+function undo(id){const c=find(id);if(!c||!c.prev)return;Object.assign(c,c.prev);c.prev=null;save();render();}
+function setTotal(id){const c=find(id),v=parseInt($("tot").value,10);if(c&&v>0){c.total=v;save();render();}}
+function del(id){if(!confirmDel){confirmDel=true;render();return;}db.courses=db.courses.filter(c=>c.id!==id);confirmDel=false;view=null;save();render();}
+function exp(){const c=btoa(unescape(encodeURIComponent(JSON.stringify(db))));$("code").value=c;$("code").select();try{navigator.clipboard.writeText(c);}catch(e){}}
+function imp(){
+  try{const d=JSON.parse(decodeURIComponent(escape(atob($("code").value.trim()))));
+    if(!Array.isArray(d.courses))throw 0;db=d;save();msg="";render();}
+  catch(e){msg="Код не подошёл, проверьте, что скопировали его целиком";home();}
+}
+render();setInterval(tick,1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
 </script>
 </body>
 </html>
