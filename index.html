@@ -21,6 +21,7 @@ h2{font-size:16px;margin:18px 0 8px}
 .fill{height:100%;background:var(--ok);transition:width .3s}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid .card{margin:0;text-align:center;padding:12px}
+.grid+.card{margin-top:12px}
 .grid b{font-size:24px;display:block}
 .num{font-size:60px;font-weight:800;color:var(--accent);line-height:1;text-align:center}
 .timer{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
@@ -36,6 +37,8 @@ input,textarea{font:inherit;width:100%;padding:10px;border-radius:10px;border:1p
 .dots i.on{background:var(--ok)}
 .c{text-align:center}
 a{color:var(--accent)}
+.lnk{display:block;text-align:center;padding:14px;background:var(--accent);color:#fff;border-radius:12px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.nt0{overflow-wrap:anywhere;white-space:pre-wrap}
 .note{border-top:1px solid var(--track);padding:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 .note .row{align-items:flex-start}
 </style>
@@ -49,7 +52,7 @@ const pad=n=>String(n).padStart(2,"0");
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dk=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
 const pl=(n,a)=>{const m=n%100,k=n%10;return a[(m>10&&m<15)?2:k===1?0:(k>=2&&k<=4)?1:2];};
-let db={courses:[]},view=null,confirmDel=false,msg="";
+let db={courses:[]},view=null,editing=null,confirmDel=false,msg="";
 try{const r=localStorage.getItem(K);if(r)db=Object.assign(db,JSON.parse(r));}catch(e){}
 if(!db.courses.length){try{ // перенос из старого трекера
   const o=JSON.parse(localStorage.getItem("englishTracker")||"null");
@@ -98,11 +101,22 @@ function detail(c){
    +'<div class="card"><b>'+n+'</b><span class="muted">дней занятий</span></div><div class="card"><b>'+(n?(c.done/n).toFixed(1):"0")+'</b><span class="muted">уроков в день занятий</span></div></div>';
   h+='<div class="card"><div class="muted">Последние 14 дней</div>'+dots(set)+'</div>';
   h+='<div class="card"><div class="muted">Всего уроков в курсе</div><div class="row" style="gap:8px"><input id="tot" type="number" min="1" value="'+c.total+'" inputmode="numeric"><button class="sm" style="margin-top:6px" onclick="setTotal(\''+c.id+'\')">Сохранить</button></div></div>';
-  const nts=c.notes||[];
-  h+='<div class="card"><b>Заметки и ссылки</b>';
-  if(!nts.length)h+='<div class="muted" style="margin-top:6px">Пока пусто. Добавьте заметку или ссылку на полезный сайт.</div>';
-  nts.slice().reverse().forEach(n=>{h+='<div class="note"><div class="row"><div>'+linkify(n.t)+'</div><button class="link" onclick="delNote(\''+c.id+'\',\''+n.id+'\')">✕</button></div></div>';});
-  h+='<textarea id="nt" rows="3" placeholder="Заметка или ссылка, например playphrase.me/..."></textarea><button class="big" onclick="addNote(\''+c.id+'\')">Добавить заметку</button></div>';
+  const nts=c.notes||[],lks=c.links||[];
+  const btns=(k,del)=>'<div class="row" style="margin-top:10px"><button class="sm" style="flex:1" onclick="edit(\''+k+'\')">Изменить</button><button class="sm" style="flex:1;color:var(--bad)" onclick="'+del+'">Удалить</button></div>';
+  h+='<h2>Ссылки</h2>';
+  if(!lks.length)h+='<div class="card muted">Ссылок пока нет.</div>';
+  lks.forEach(l=>{
+    if(editing==="l:"+l.id)h+='<div class="card"><input id="le_t" value="'+esc(l.title)+'" placeholder="Название"><input id="le_u" value="'+esc(l.url)+'" placeholder="Адрес ссылки"><div class="row" style="margin-top:10px"><button class="sm" style="flex:1" onclick="saveLink(\''+c.id+'\',\''+l.id+'\')">Сохранить</button><button class="sm" style="flex:1" onclick="edit(null)">Отмена</button></div></div>';
+    else h+='<div class="card"><a class="lnk" href="'+esc(fixUrl(l.url))+'" target="_blank" rel="noopener noreferrer">'+esc(l.title)+' ↗</a>'+btns("l:"+l.id,"delLink('"+c.id+"','"+l.id+"')")+'</div>';
+  });
+  h+='<div class="card"><input id="lt" placeholder="Название ссылки"><input id="lu" placeholder="Адрес, например playphrase.me/..."><button class="big" onclick="addLink(\''+c.id+'\')">Добавить ссылку</button></div>';
+  h+='<h2>Заметки</h2>';
+  if(!nts.length)h+='<div class="card muted">Заметок пока нет.</div>';
+  nts.slice().reverse().forEach(n=>{
+    if(editing==="n:"+n.id)h+='<div class="card"><textarea id="ne" rows="4">'+esc(n.t)+'</textarea><div class="row" style="margin-top:10px"><button class="sm" style="flex:1" onclick="saveNote(\''+c.id+'\',\''+n.id+'\')">Сохранить</button><button class="sm" style="flex:1" onclick="edit(null)">Отмена</button></div></div>';
+    else h+='<div class="card"><div class="nt0">'+linkify(n.t)+'</div>'+btns("n:"+n.id,"delNote('"+c.id+"','"+n.id+"')")+'</div>';
+  });
+  h+='<div class="card"><textarea id="nt" rows="3" placeholder="Текст заметки"></textarea><button class="big" onclick="addNote(\''+c.id+'\')">Добавить заметку</button></div>';
   h+='<div class="c" style="margin-top:14px"><button class="link" style="color:var(--bad)" onclick="del(\''+c.id+'\')">'+(confirmDel?"Нажмите ещё раз, чтобы удалить навсегда":"Удалить курс")+'</button></div>';
   $("app").innerHTML=h;tick();
 }
@@ -114,7 +128,7 @@ function tick(){
   else{t.textContent=c.last?"Серия сброшена":"Начните серию";t.className="timer muted";}
 }
 function render(){const c=view&&find(view);if(c)detail(c);else{view=null;home();}}
-function openC(id){view=id;confirmDel=false;msg="";render();window.scrollTo(0,0);}
+function openC(id){view=id;editing=null;confirmDel=false;msg="";render();window.scrollTo(0,0);}
 function addC(){
   const name=$("nm").value.trim(),total=parseInt($("tt").value,10);
   if(!name||!(total>0)){msg="Введите название и число уроков";home();return;}
@@ -141,6 +155,12 @@ function addNote(id){
   c.notes=c.notes||[];c.notes.push({id:Date.now().toString(36),t});save();render();
 }
 function delNote(id,nid){const c=find(id);if(!c)return;c.notes=(c.notes||[]).filter(n=>n.id!==nid);save();render();}
+function fixUrl(u){u=u.trim();return /^https?:\/\//i.test(u)?u:"https://"+u;}
+function edit(k){editing=k;render();}
+function addLink(id){const c=find(id),t=$("lt").value.trim(),u=$("lu").value.trim();if(!c||!u)return;c.links=c.links||[];c.links.push({id:Date.now().toString(36),title:t||u,url:u});save();render();}
+function saveLink(id,lid){const c=find(id),l=c&&(c.links||[]).find(x=>x.id===lid),u=$("le_u").value.trim();if(!l||!u)return;l.title=$("le_t").value.trim()||u;l.url=u;editing=null;save();render();}
+function delLink(id,lid){const c=find(id);if(!c)return;c.links=(c.links||[]).filter(x=>x.id!==lid);save();render();}
+function saveNote(id,nid){const c=find(id),n=c&&(c.notes||[]).find(x=>x.id===nid),t=$("ne").value.trim();if(!n||!t)return;n.t=t;editing=null;save();render();}
 function setTotal(id){const c=find(id),v=parseInt($("tot").value,10);if(c&&v>0){c.total=v;save();render();}}
 function del(id){if(!confirmDel){confirmDel=true;render();return;}db.courses=db.courses.filter(c=>c.id!==id);confirmDel=false;view=null;save();render();}
 function exp(){const c=btoa(unescape(encodeURIComponent(JSON.stringify(db))));$("code").value=c;$("code").select();try{navigator.clipboard.writeText(c);}catch(e){}}
