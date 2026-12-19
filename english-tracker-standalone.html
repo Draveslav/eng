@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Трекер английского</title>
+<meta name="claude:search" content="Трекер привычки для изучения английского: ежедневная отметка пройденного урока, серия дней подряд, таймер до сброса серии через 24 часа и шкала прогресса из 120 уроков по уровням от A0 до C1. Похоже на Duolingo-серию.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6a64;--accent:#e8590c;--ok:#2f9e44;--track:#e6e4dc;--bad:#c92a2a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222226;--text:#f1f0ec;--muted:#a09f98;--accent:#ff8a3d;--ok:#51cf66;--track:#34343a;--bad:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#222226;--text:#f1f0ec;--muted:#a09f98;--accent:#ff8a3d;--ok:#51cf66;--track:#34343a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:4px 0 16px}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px}
+.streak{text-align:center}
+.num{font-size:64px;font-weight:800;color:var(--accent);line-height:1}
+.lbl{color:var(--muted);font-size:14px;margin-top:4px}
+.timer{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0}
+.timer.low{color:var(--bad)}
+.msg{text-align:center;color:var(--muted);font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+#go{width:100%;padding:16px;font-size:18px;font-weight:700;background:var(--accent);color:#fff;margin-top:12px}
+#go:disabled{background:var(--track);color:var(--muted);cursor:default}
+#undo{background:none;color:var(--muted);font-size:13px;text-decoration:underline;display:block;margin:10px auto 0}
+.bar{height:16px;background:var(--track);border-radius:8px;overflow:hidden}
+.fill{height:100%;background:var(--ok);width:0;transition:width .4s}
+.row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px}
+.lv{display:flex;gap:6px;margin-top:12px}
+.lv div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:8px;background:var(--track);color:var(--muted)}
+.lv .done{background:var(--ok);color:#fff}
+.lv .cur{outline:2px solid var(--accent);color:var(--text)}
+.stats{display:flex;gap:10px}.stats .card{flex:1;text-align:center;margin:0}
+.stats b{font-size:24px;display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>Английский: 1 урок в день</h1>
+
+<div class="card streak">
+  <div class="num" id="streak">0</div>
+  <div class="lbl" id="streakLbl">дней подряд</div>
+  <div class="timer" id="timer">—</div>
+  <div class="msg" id="msg"></div>
+  <button id="go">Урок пройден ✓</button>
+  <button id="undo" hidden>Отменить последнюю отметку</button>
+  <div class="msg" id="sync" style="margin-top:12px;font-size:12px">Перенос прогресса между устройствами</div>
+  <textarea id="code" rows="3" placeholder="Здесь появится или сюда вставьте код прогресса" style="width:100%;margin-top:6px;border-radius:10px;border:1px solid var(--track);background:var(--bg);color:var(--text);padding:8px;font-size:12px"></textarea>
+  <div style="display:flex;gap:8px;margin-top:6px"><button id="exp" style="flex:1;padding:10px;background:var(--track);color:var(--text)">Получить код</button><button id="imp" style="flex:1;padding:10px;background:var(--track);color:var(--text)">Загрузить код</button></div>
+</div>
+
+<div class="card">
+  <div class="row"><span>Прогресс курса</span><b id="cnt">0 / 120</b></div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="lv" id="lv"></div>
+  <div class="msg" id="lvMsg" style="margin-top:10px"></div>
+</div>
+
+<div class="stats">
+  <div class="card"><b id="best">0</b><span class="lbl">лучшая серия</span></div>
+  <div class="card"><b id="left">120</b><span class="lbl">уроков осталось</span></div>
+</div>
+</main>
+
+<script>
+const TOTAL=120, PER=20, DAY=86400000, LEVELS=["A0","A1","A2","B1","B2","C1"], KEY="englishTracker";
+const EMPTY={done:0,streak:0,best:0,last:0,prev:null,u:0};
+let s=Object.assign({},EMPTY);
+try{const r=localStorage.getItem(KEY);if(r)s=Object.assign(s,JSON.parse(r));}catch(e){}
+if(!s.u)s.u=s.last||0;
+const $=id=>document.getElementById(id);
+let ref=null,synced=false,tm=null;
+function setSync(t){$("sync").textContent=t;}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+function push(){
+  if(!ref||!synced)return;
+  ref.set(JSON.parse(JSON.stringify(s))).then(()=>setSync("☁ Синхронизировано с аккаунтом")).catch(()=>setSync("Не удалось сохранить в аккаунт, данные только на этом устройстве"));
+}
+function save(touch){if(touch!==false)s.u=Date.now();saveLocal();if(touch!==false)push();}
+function onRemote(snap){
+  if(snap.metadata&&snap.metadata.fromCache)return;
+  clearTimeout(tm);
+  const d=snap.exists?snap.data():null;
+  if(d&&(d.u||0)>s.u){s=Object.assign({},EMPTY,d);saveLocal();}
+  synced=true;
+  if(s.u>0&&(!d||s.u>(d.u||0)))push();
+  else setSync("☁ Синхронизировано с аккаунтом");
+  render();
+}
+function sameDay(a,b){return new Date(a).toDateString()===new Date(b).toDateString();}
+function pad(n){return String(n).padStart(2,"0");}
+
+function expire(){
+  if(s.last && s.streak>0 && Date.now()-s.last>DAY){s.streak=0;save(false);}
+}
+
+function render(){
+  expire();
+  const now=Date.now(), left=s.last?s.last+DAY-now:0;
+  const doneToday=s.last&&sameDay(s.last,now);
+  $("streak").textContent=s.streak;
+  $("streakLbl").textContent=(s.streak%10===1&&s.streak%100!==11)?"день подряд":(s.streak%10>=2&&s.streak%10<=4&&(s.streak%100<12||s.streak%100>14))?"дня подряд":"дней подряд";
+  const t=$("timer");
+  if(s.streak>0&&left>0){
+    const h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000),sec=Math.floor(left%60000/1000);
+    t.textContent=pad(h)+":"+pad(m)+":"+pad(sec);
+    t.classList.toggle("low",left<3*3600000);
+    $("msg").textContent="До сброса серии. Отметьте урок до конца таймера.";
+  }else{
+    t.textContent="—";t.classList.remove("low");
+    $("msg").textContent=s.done>=TOTAL?"Курс пройден! 🎉":(s.last?"Серия сброшена. Отметьте урок, чтобы начать заново.":"Пройдите первый урок и начните серию.");
+  }
+  const go=$("go");
+  if(s.done>=TOTAL){go.disabled=true;go.textContent="Все 120 уроков пройдены";}
+  else if(doneToday){go.disabled=true;go.textContent="На сегодня готово ✓";}
+  else{go.disabled=false;go.textContent="Урок пройден ✓";}
+  $("undo").hidden=!(doneToday&&s.prev);
+  $("cnt").textContent=s.done+" / "+TOTAL;
+  $("fill").style.width=(s.done/TOTAL*100)+"%";
+  $("best").textContent=s.best;
+  $("left").textContent=Math.max(0,TOTAL-s.done);
+  const cur=Math.min(Math.floor(s.done/PER),LEVELS.length-1);
+  $("lv").innerHTML=LEVELS.map((n,i)=>'<div class="'+(s.done>=(i+1)*PER?"done":i===cur?"cur":"")+'">'+n+"</div>").join("");
+  $("lvMsg").textContent=s.done>=TOTAL?"Все уровни пройдены":"Уровень "+LEVELS[cur]+": "+(s.done-cur*PER)+" / "+PER+" уроков";
+}
+
+$("go").onclick=()=>{
+  expire();
+  const now=Date.now();
+  if(s.done>=TOTAL||(s.last&&sameDay(s.last,now)))return;
+  s.prev={done:s.done,streak:s.streak,best:s.best,last:s.last};
+  s.done++;s.streak++;s.best=Math.max(s.best,s.streak);s.last=now;
+  save();render();
+};
+$("undo").onclick=()=>{
+  if(!s.prev)return;
+  Object.assign(s,s.prev);s.prev=null;save();render();
+};
+
+$("exp").onclick=()=>{
+  const c=btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+  $("code").value=c;$("code").select();
+  try{navigator.clipboard.writeText(c);}catch(e){}
+};
+$("imp").onclick=()=>{
+  try{
+    const d=JSON.parse(decodeURIComponent(escape(atob($("code").value.trim()))));
+    if(typeof d.done!=="number"||typeof d.streak!=="number")throw 0;
+    s=Object.assign({},EMPTY,d);s.u=Date.now();saveLocal();render();
+    $("code").value="";$("sync").textContent="Прогресс загружен ✓";
+  }catch(e){$("sync").textContent="Код не подошёл, проверьте, что скопировали его целиком";}
+};
+render();setInterval(render,1000);
+
+</script>
+</body>
+</html>
